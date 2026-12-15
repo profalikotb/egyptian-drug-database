@@ -1,0 +1,9 @@
+{
+  "existing": 25070,
+  "upstream": 25070,
+  "new_candidates": 0,
+  "price_change_candidates": 0,
+  "ambiguous": 4,
+  "source": "https://raw.githubusercontent.com/karem505/egyptian-drug-database/main/data/egyptian-drugs.csv",
+  "license": "CC0 declared by upstream"
+}
