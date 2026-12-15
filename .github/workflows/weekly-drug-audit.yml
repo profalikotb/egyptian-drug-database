@@ -1,0 +1,52 @@
+name: Weekly Egyptian medicine audit
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Check both UTC hours; Cairo observes daylight saving time.
+    - cron: '0 5,6 * * 5'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: weekly-drug-audit
+  cancel-in-progress: false
+
+jobs:
+  check-drug-updates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run at Friday 08:00 Cairo, or on manual dispatch
+        id: cairo
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "$(TZ=Africa/Cairo date +%H)" = "08" ]; then
+            echo 'run=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'run=false' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.cairo.outputs.run == 'true'
+        with:
+          python-version: '3.11'
+      - name: Compare approved CC0 upstream source
+        if: steps.cairo.outputs.run == 'true'
+        run: python scripts/check_drug_updates.py
+      - name: Create review pull request (only reports)
+        if: steps.cairo.outputs.run == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          add-paths: reports/latest/**
+          commit-message: 'docs: refresh drug candidates for review'
+          branch: automation/weekly-drug-audit
+          delete-branch: true
+          title: 'Review weekly Egyptian drug updates — no master changes'
+          body: |
+            Review candidates from the karem505 CC0 dataset.
+            Only review reports are changed. Master CSV/JSON are not updated.
+            Verify formulation, package, EDA status and prices independently.
